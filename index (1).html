@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<!-- ORVANE: cały kod w jednym pliku.
+     CodePen: wklej WSZYSTKO do okna HTML, a okna CSS i JS zostaw puste. -->
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ORVANE – perfumy</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..600&family=Jost:wght@300;400;500;600&display=swap');
+
+/* dzięki @property kolory tła przechodzą płynnie */
+@property --c1 { syntax: '<color>'; inherits: true; initial-value: #d98a2e; }
+@property --c2 { syntax: '<color>'; inherits: true; initial-value: #47200a; }
+@property --acc { syntax: '<color>'; inherits: true; initial-value: #ffe2a6; }
+
+:root {
+  --paper: #f4f3ef;
+  --ink: #17191f;
+  --soft: #62656e;
+  --line: rgba(23, 25, 31, .13);
+  --night: #151a2e;
+  --display: 'Bodoni Moda', Didot, 'Bodoni 72', Georgia, serif;
+  --sans: 'Jost', Futura, 'Century Gothic', system-ui, sans-serif;
+  --pad: clamp(16px, 5.5vw, 96px);
+  --head: 76px;
+  --bar: 72px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--paper); }
+body { font-size: 16px; font-family: var(--sans); background: var(--paper); color: var(--ink); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+body.locked { overflow: hidden; }
+body::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 29; background: #0b0b10; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; font-optical-sizing: auto; }
+svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- NAGŁÓWEK ---------- */
+.top {
+  position: fixed; z-index: 30; top: env(safe-area-inset-top, 0px); left: 0; right: 0;
+  height: var(--head); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  padding: 0 max(var(--pad), env(safe-area-inset-right, 0px)) 0 max(var(--pad), env(safe-area-inset-left, 0px));
+  color: #fff; transition: background .35s, color .35s, box-shadow .35s;
+}
+.top::after { content: ''; position: absolute; left: var(--pad); right: var(--pad); bottom: 0; height: 1px; background: currentColor; opacity: .16; }
+.top.scrolled { background: rgba(8, 8, 12, .42); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.top.solid { background: rgba(244, 243, 239, .94); color: var(--ink); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.logo { justify-self: start; display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: .24em; font-size: 17px; }
+.logo svg { width: 28px; height: 28px; stroke-width: 1.4; }
+.menu { display: flex; gap: clamp(18px, 3vw, 46px); }
+.menu button { font-size: 14px; letter-spacing: .02em; padding: 8px 0; position: relative; white-space: nowrap; }
+.menu button::after { content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 1px; background: currentColor; transform: scaleX(0); transition: transform .3s var(--ease); }
+.menu button:hover::after { transform: scaleX(1); }
+.tools { justify-self: end; display: flex; gap: 4px; grid-column: 3; }
+.icon { position: relative; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; }
+.icon svg { width: 21px; height: 21px; }
+.badge { position: absolute; top: 4px; right: 2px; min-width: 17px; height: 17px; border-radius: 9px; background: var(--acc); color: #1a1008; font-size: 11px; font-weight: 600; line-height: 17px; }
+.burger { display: none; }
+
+/* ---------- SLIDER ---------- */
+.hero {
+  position: relative; overflow: hidden; isolation: isolate;
+  height: 100vh; height: 100svh; min-height: 340px;
+  display: grid;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  grid-template-rows: var(--head) minmax(0, 1fr) var(--bar);
+  grid-template-areas: ". ." "copy stage" "bar bar";
+  color: #fff; touch-action: pan-y;
+  background:
+    radial-gradient(58% 68% at 73% 44%, var(--c1) 0%, transparent 72%),
+    linear-gradient(112deg, var(--c2) 8%, color-mix(in srgb, var(--c1) 48%, var(--c2)) 100%);
+  transition: --c1 1.1s ease, --c2 1.1s ease, --acc 1.1s ease;
+}
+.hero::after { /* delikatne ziarno jak na zdjęciu */
+  content: ''; position: absolute; inset: 0; z-index: -1; opacity: .22; mix-blend-mode: soft-light; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; }
+.word {
+  position: absolute; left: 50%; top: -1%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  font-family: var(--display); font-weight: 800; line-height: 1; letter-spacing: -.02em;
+  font-size: min(16.5vw, 38vh);
+}
+.word span {
+  display: inline-block; color: transparent; padding-top: .24em;
+  background: linear-gradient(180deg, var(--acc) 22%, transparent 92%);
+  -webkit-background-clip: text; background-clip: text;
+  animation: rise 1s var(--ease) both; animation-delay: calc(var(--i) * 70ms);
+}
+
+.box { position: absolute; left: 50%; bottom: 9%; height: 87%; aspect-ratio: 460 / 800; transform: translateX(-50%); }
+.bottles { position: absolute; inset: 0; z-index: 2; }
+.bottle { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 18px 22px rgba(0, 0, 0, .28)); }
+.bottle.in { animation: bIn .95s var(--ease) both; }
+.bottle.out { animation: bOut .6s ease-in both; }
+.pedestal { position: absolute; left: -9%; right: -9%; bottom: -.8%; height: 12%; }
+.pedestal b, .pedestal s { position: absolute; left: 0; right: 0; height: 100%; }
+.pedestal s { /* bok podestu */
+  top: 50%; height: 92%; border-radius: 0 0 50% 50% / 0 0 56% 56%;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c2) 85%, #000), color-mix(in srgb, var(--c1) 80%, #fff) 30%, var(--c1) 52%, color-mix(in srgb, var(--c2) 80%, #000));
+  box-shadow: 0 26px 40px -8px rgba(0, 0, 0, .35);
+}
+.pedestal b { /* góra podestu */
+  top: 0; z-index: 1; border-radius: 50%;
+  background: radial-gradient(ellipse 32% 38% at 50% 50%, rgba(0, 0, 0, .42), transparent 100%), linear-gradient(105deg, color-mix(in srgb, var(--c1) 62%, #fff), color-mix(in srgb, var(--c1) 82%, var(--c2)));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55);
+}
+
+.bits { position: absolute; inset: 0; pointer-events: none; }
+.bits.back { z-index: 0; }
+.bits.front { z-index: 3; }
+.bit { position: absolute; left: var(--x); top: var(--y); width: var(--s); filter: blur(var(--b)); animation: bitIn 1.1s var(--ease) both; }
+.bit img { display: block; width: 100%; transform: rotate(var(--r)); animation: float var(--d) ease-in-out infinite alternate; }
+
+.copy { grid-area: copy; align-self: center; position: relative; z-index: 4; min-width: 0; padding-left: max(var(--pad), env(safe-area-inset-left, 0px)); }
+.eyebrow { display: flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; animation: fade .8s .1s both; }
+.eyebrow::before { content: ''; width: 30px; height: 1px; background: currentColor; flex: none; }
+.copy h1 { font-size: clamp(28px, min(5.6vw, 11vh), 104px); line-height: 1.04; letter-spacing: -.015em; margin: .32em 0 .34em; }
+.copy h1 > span { display: block; overflow: hidden; padding: .16em .08em .1em; margin: -.16em -.08em -.06em; }
+.copy h1 i { display: block; font-style: normal; animation: line 1s var(--ease) both; }
+.copy h1 > span + span i { animation-delay: .09s; color: var(--acc); font-style: italic; font-weight: 500; }
+.desc { max-width: 38ch; font-weight: 300; font-size: clamp(14px, 1.2vw, 18px); line-height: 1.6; opacity: .92; animation: fade .9s .25s both; }
+.cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 26px; margin-top: clamp(12px, 3.6vh, 36px); animation: fade .9s .35s both; }
+.btn { display: inline-flex; align-items: center; gap: 14px; padding: 9px 9px 9px 24px; border-radius: 40px; background: var(--acc); color: #1b1206; font-weight: 500; font-size: 14px; white-space: nowrap; transition: transform .25s var(--ease); }
+.btn:hover { transform: translateY(-2px); }
+.btn svg { width: 30px; height: 30px; padding: 7px; border-radius: 50%; background: rgba(0, 0, 0, .1); }
+.textlink { font-size: 14px; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, .5); white-space: nowrap; }
+
+.bar { grid-area: bar; display: flex; align-items: center; gap: clamp(10px, 2.4vw, 36px); margin: 0 var(--pad); border-top: 1px solid rgba(255, 255, 255, .18); position: relative; z-index: 4; }
+.count { font-size: 13px; font-weight: 500; letter-spacing: .08em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dots { display: flex; gap: 6px; }
+.dots button { width: clamp(20px, 3.6vw, 52px); height: 32px; position: relative; }
+.dots button::before, .dots i { content: ''; position: absolute; left: 0; top: 15px; height: 2px; width: 100%; background: rgba(255, 255, 255, .28); }
+.dots i { background: #fff; transform: scaleX(0); transform-origin: left; }
+.dots .on i { animation: fill 6s linear forwards; }
+.hero.paused .dots .on i { animation-play-state: paused; }
+.meta { margin-left: auto; font-size: 13px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.arrows { display: flex; gap: 8px; margin-left: auto; }
+.meta + .arrows { margin-left: 0; }
+.arrows button { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .38); transition: background .25s, color .25s; }
+.arrows button:hover { background: #fff; color: #111; }
+.arrows svg { width: 18px; height: 18px; }
+
+/* ---------- KOLEKCJA ---------- */
+.shop { padding: clamp(56px, 11vh, 130px) var(--pad); scroll-margin-top: var(--head); }
+.shop-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px; }
+h2 { font-size: clamp(30px, 4.4vw, 66px); line-height: 1.08; letter-spacing: -.015em; }
+.shop-head p { max-width: 36ch; color: var(--soft); line-height: 1.6; }
+.grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(28px, 3vw, 40px) clamp(8px, 1.2vw, 20px); margin-top: clamp(28px, 5vh, 60px); }
+.card { position: relative; min-width: 0; }
+.tile {
+  display: block; position: relative; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 6px;
+  background: radial-gradient(90% 70% at 50% 36%, color-mix(in srgb, var(--k) 32%, #fff), color-mix(in srgb, var(--k) 76%, #fff));
+}
+.tile::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: 5%; height: 5%; border-radius: 50%; background: rgba(0, 0, 0, .24); filter: blur(9px); }
+.tile img { position: absolute; z-index: 1; left: 50%; bottom: 4%; height: 90%; width: auto; aspect-ratio: 460 / 800; transform: translateX(-50%); transition: transform .5s var(--ease); }
+.tile:hover img { transform: translateX(-50%) translateY(-6px) scale(1.03); }
+.heart { position: absolute; z-index: 2; top: 8px; right: 8px; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .75); }
+.heart svg { width: 18px; height: 18px; }
+.heart[aria-pressed="true"] svg { fill: #c2325b; stroke: #c2325b; }
+.card h3 { font-size: clamp(18px, 1.7vw, 25px); margin-top: 14px; }
+.card p { color: var(--soft); font-size: 13.5px; line-height: 1.45; margin-top: 4px; }
+.card .price { color: var(--ink); font-weight: 500; margin-top: 8px; }
+
+/* ---------- NUTY ---------- */
+.notes { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(28px, 6vw, 110px); align-items: center; padding: clamp(20px, 6vh, 80px) var(--pad) clamp(70px, 12vh, 140px); scroll-margin-top: var(--head); }
+.silk { position: relative; aspect-ratio: 4 / 3; border-radius: 6px; overflow: hidden; background: #221310; }
+.silk canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.silk p { position: absolute; left: 22px; bottom: 16px; color: #fff; font-family: var(--display); font-style: italic; font-size: clamp(22px, 3vw, 40px); }
+.lead { color: var(--soft); margin: 16px 0 28px; line-height: 1.6; max-width: 40ch; }
+.item { border-top: 1px solid var(--line); }
+.item:last-child { border-bottom: 1px solid var(--line); }
+.item > button { width: 100%; display: flex; align-items: baseline; gap: 14px; text-align: left; padding: 18px 0; }
+.item span { font-family: var(--display); font-size: 22px; font-weight: 600; }
+.item em { font-style: normal; font-size: 13px; color: var(--soft); }
+.item > button::after { content: '+'; margin-left: auto; font-size: 24px; font-weight: 300; transition: transform .3s; }
+.item.open > button::after { transform: rotate(45deg); }
+.item > div { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .45s var(--ease), visibility .45s; visibility: hidden; }
+.item.open > div { grid-template-rows: 1fr; visibility: visible; }
+.item > div p { overflow: hidden; color: var(--soft); line-height: 1.65; }
+.item.open > div p { padding-bottom: 18px; }
+
+/* ---------- STOPKA ---------- */
+.about { background: var(--night); color: #eef0f7; padding: clamp(60px, 11vh, 120px) var(--pad) 26px; scroll-margin-top: var(--head); }
+.about-top { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: clamp(28px, 6vw, 100px); align-items: center; }
+.about-top p { margin-top: 20px; max-width: 46ch; line-height: 1.7; opacity: .75; }
+.feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); align-items: center; border: 1px solid rgba(255, 255, 255, .2); border-radius: 6px; padding: 20px 20px 20px 26px; }
+.feature h3 { font-size: clamp(26px, 3vw, 40px); }
+.feature p { margin: 6px 0 14px; font-size: 14px; }
+.feature img { width: 100%; height: clamp(150px, 22vw, 260px); object-fit: contain; }
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin-top: 56px; padding: 30px 0; border-block: 1px solid rgba(255, 255, 255, .14); }
+.cols h3 { font-family: var(--sans); font-size: 12px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; opacity: .6; margin-bottom: 12px; }
+.cols button, .cols p { display: block; padding: 5px 0; font-size: 14.5px; text-align: left; overflow-wrap: anywhere; }
+.cols button:hover { color: var(--acc); }
+.mega { display: block; width: 100%; height: auto; margin: 34px 0 18px; fill: #eef0f7; stroke: none; }
+.mega text { font-family: var(--display); font-weight: 700; font-size: 210px; }
+.legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 12.5px; opacity: .65; padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+/* ---------- LATAJĄCA BUTELKA ---------- */
+.flyer { position: fixed; z-index: 20; left: 0; top: 0; pointer-events: none; object-fit: contain; object-position: bottom; transform-origin: 0 0; filter: drop-shadow(0 16px 20px rgba(0, 0, 0, .25)); }
+
+/* ---------- OKNA ---------- */
+.overlay { position: fixed; inset: 0; z-index: 50; background: rgba(10, 10, 16, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade .25s both; }
+.modal { display: grid; place-items: center; padding: 16px; }
+.sheet { position: relative; width: min(880px, 100%); max-height: 100%; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; background: var(--paper); border-radius: 8px; }
+.m-visual { min-height: 320px; display: grid; place-items: center; padding: 24px; background: radial-gradient(90% 70% at 50% 40%, color-mix(in srgb, var(--k) 30%, #fff), color-mix(in srgb, var(--k) 78%, #fff)); }
+.m-visual img { width: 100%; height: min(440px, 62vh); object-fit: contain; }
+.m-info { padding: clamp(22px, 4vw, 46px); align-self: center; line-height: 1.6; }
+.m-info h3 { font-size: clamp(30px, 4vw, 48px); line-height: 1.1; }
+.m-notes { color: var(--soft); font-size: 14px; margin: 6px 0 16px; }
+.sizes { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 14px; }
+.sizes button { border: 1px solid var(--line); border-radius: 30px; padding: 7px 16px; font-size: 14px; }
+.sizes button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.m-price { font-family: var(--display); font-size: 30px; margin-bottom: 16px; }
+.btn.dark { background: var(--ink); color: #fff; padding: 13px 26px; }
+.x { width: 42px; height: 42px; border-radius: 50%; font-size: 28px; line-height: 1; }
+.sheet .x { position: absolute; top: 8px; right: 8px; z-index: 2; }
+.drawer { display: flex; justify-content: flex-end; }
+.panel { width: min(420px, 100%); height: 100%; overflow: auto; background: var(--paper); padding: 18px max(20px, env(safe-area-inset-right, 0px)) 30px 20px; animation: slide .4s var(--ease) both; }
+.d-head { display: flex; justify-content: space-between; align-items: center; }
+.d-head h3 { font-size: 28px; }
+#q { width: 100%; margin-top: 14px; padding: 12px 18px; border: 1px solid var(--line); border-radius: 30px; background: #fff; font-size: 16px; }
+#list { list-style: none; margin-top: 10px; }
+#list li { border-bottom: 1px solid var(--line); }
+#list li > button { width: 100%; display: flex; gap: 16px; align-items: center; padding: 10px 0; text-align: left; }
+#list img { width: 50px; height: 76px; object-fit: contain; flex: none; }
+#list b { font-family: var(--display); font-size: 20px; display: block; }
+#list small { color: var(--soft); }
+#list .empty { border: 0; padding: 24px 0; color: var(--soft); }
+.overlay :focus-visible, .shop :focus-visible, .notes :focus-visible { outline-color: var(--ink); }
+
+/* ---------- ANIMACJE ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(.22em); filter: blur(10px); } }
+@keyframes line { from { transform: translateY(110%); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes fill { to { transform: scaleX(1); } }
+@keyframes bIn { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 45%)) rotate(calc(var(--dir, 1) * 9deg)); filter: blur(12px); } }
+@keyframes bOut { to { opacity: 0; transform: translateX(calc(var(--dir, 1) * -45%)) rotate(calc(var(--dir, 1) * -9deg)); filter: blur(12px); } }
+@keyframes bitIn { from { opacity: 0; transform: scale(.4) translateY(30px); } }
+@keyframes float { to { transform: translateY(-14px) rotate(calc(var(--r) + 16deg)); } }
+@keyframes slide { from { transform: translateX(100%); } }
+
+/* ---------- MNIEJSZE EKRANY ---------- */
+@media (max-width: 1080px) {
+  .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .card { grid-column: span 2; }
+  .card:nth-child(n+4) { grid-column: span 3; }
+  .card:nth-child(n+4) .tile { aspect-ratio: 1; }
+}
+
+/* menu chowane pod przycisk */
+@media (max-width: 760px), (orientation: portrait) and (max-width: 1100px) {
+  .top { grid-template-columns: 1fr auto; }
+  .tools { grid-column: 2; }
+  .burger { display: grid; align-content: center; gap: 7px; }
+  .burger i { width: 21px; height: 1.5px; background: currentColor; transition: transform .3s; }
+  .burger[aria-expanded="true"] i:first-child { transform: translateY(4px) rotate(45deg); }
+  .burger[aria-expanded="true"] i:last-child { transform: translateY(-4.5px) rotate(-45deg); }
+  .menu { position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; gap: 0; padding: 8px var(--pad) 18px; background: var(--paper); color: var(--ink); box-shadow: 0 20px 30px rgba(0, 0, 0, .18); visibility: hidden; opacity: 0; transform: translateY(-8px); transition: .25s; }
+  .menu.open { visibility: visible; opacity: 1; transform: none; }
+  .menu button { font-family: var(--display); font-size: 24px; text-align: left; padding: 12px 0; }
+}
+
+/* ---------- PION ---------- */
+@media (orientation: portrait) {
+  :root { --head: 64px; --bar: 64px; }
+  .hero {
+    min-height: 560px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--head) minmax(0, 1fr) auto var(--bar);
+    grid-template-areas: "." "stage" "copy" "bar";
+    background:
+      radial-gradient(90% 46% at 50% 32%, var(--c1) 0%, transparent 76%),
+      linear-gradient(180deg, color-mix(in srgb, var(--c1) 55%, var(--c2)) 0%, var(--c2) 82%);
+  }
+  .word { font-size: min(29vw, 20vh); top: -1%; }
+  .box { height: 84%; bottom: 10%; }
+  .copy { align-self: end; text-align: center; padding: 8px var(--pad) clamp(12px, 2.4vh, 36px); }
+  .eyebrow { justify-content: center; font-size: 11px; }
+  .eyebrow::after { content: ''; width: 30px; height: 1px; background: currentColor; }
+  .copy h1 { font-size: clamp(28px, min(9.6vw, 5.4vh), 80px); }
+  .desc { margin-inline: auto; font-size: clamp(14px, 2.2vw, 19px); }
+  .cta { justify-content: center; margin-top: clamp(14px, 2.2vh, 30px); }
+  .meta { display: none; }
+  .meta + .arrows { margin-left: auto; }
+  .notes, .about-top { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* wąski pion (telefon) */
+@media (max-width: 620px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 10px; }
+  .card, .card:nth-child(n+4) { grid-column: auto; }
+  .card:nth-child(n+4) .tile { aspect-ratio: 3 / 4; }
+  .card:last-child { grid-column: 1 / -1; }
+  .card:last-child .tile { aspect-ratio: 3 / 2; }
+  .cols { grid-template-columns: 1fr 1fr; }
+  .cols > div:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 380px) {
+  .logo { font-size: 14px; letter-spacing: .18em; }
+  .count { display: none; }
+}
+
+/* okno produktu na telefonie w pionie */
+@media (max-width: 620px) {
+  .sheet { grid-template-columns: minmax(0, 1fr); }
+  .m-visual { min-height: 0; padding: 16px; }
+  .m-visual img { height: 30vh; }
+  .m-info h3 { font-size: 32px; }
+  .sizes { margin: 14px 0 8px; }
+}
+
+/* ---------- POZIOM ---------- */
+@media (orientation: landscape) and (max-width: 760px) {
+  .notes, .about-top { grid-template-columns: minmax(0, 1fr); }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  :root { --head: 52px; --bar: 50px; }
+  .logo { font-size: 14px; }
+  .logo svg { width: 23px; height: 23px; }
+  .menu button { font-size: 13px; }
+  .copy h1 { font-size: clamp(24px, 10.4vh, 54px); margin: .22em 0 .26em; }
+  .eyebrow { font-size: 10px; }
+  .desc { font-size: 13px; line-height: 1.45; max-width: 36ch; }
+  .cta { margin-top: 12px; gap: 8px 18px; }
+  .btn { padding: 6px 6px 6px 16px; font-size: 13px; gap: 10px; }
+  .btn svg { width: 26px; height: 26px; padding: 6px; }
+  .textlink { font-size: 13px; }
+  .arrows button { width: 36px; height: 36px; }
+  .box { height: 98%; bottom: 5%; }
+}
+/* niski poziom: wszystkie 5 kart w jednym rzędzie */
+@media (orientation: landscape) and (min-width: 620px) and (max-height: 620px) {
+  .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  .card, .card:nth-child(n+4) { grid-column: auto; }
+  .card:nth-child(n+4) .tile { aspect-ratio: 3 / 4; }
+  .card h3 { font-size: 17px; margin-top: 10px; }
+  .card p { font-size: 12px; }
+  .heart { width: 32px; height: 32px; top: 5px; right: 5px; }
+  .shop { padding-block: 40px 60px; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .m-visual { min-height: 0; padding: 12px; }
+  .m-visual img { height: 70vh; }
+  .m-info { padding: 14px 24px; font-size: 13px; line-height: 1.45; }
+  .m-info h3 { font-size: 28px; }
+  .m-notes { margin: 2px 0 8px; font-size: 12px; }
+  .sizes { margin: 10px 0 6px; }
+  .sizes button { padding: 4px 13px; font-size: 13px; }
+  .m-price { font-size: 22px; margin-bottom: 8px; }
+  .btn.dark { padding: 8px 18px; }
+}
+@media (orientation: landscape) and (max-height: 370px) {
+  .desc { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .dots .on i { animation: none !important; transform: scaleX(1); }
+}
+</style>
+</head>
+<body>
+
+<header class="top" id="top">
+  <button class="logo" data-go="home" aria-label="Na górę strony">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><path d="M16 7c4 5 6.5 8 6.500 11.500a6.500 6.500 0 0 1-13 0C9.500 15 12 12 16 7z"/></svg>
+    <span data-brand>ORVANE</span>
+  </button>
+
+  <nav class="menu" id="menu" aria-label="Menu główne">
+    <button data-go="collection">Kolekcja</button>
+    <button data-go="notes">Nuty zapachowe</button>
+    <button data-go="about">O marce</button>
+  </nav>
+
+  <div class="tools">
+    <button class="icon" id="openSearch" aria-label="Szukaj">
+      <svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg>
+    </button>
+    <button class="icon" id="openFav" aria-label="Ulubione">
+      <svg viewBox="0 0 24 24"><path d="M12 20S3.500 15 3.500 8.800A4.600 4.600 0 0 1 12 6.300a4.600 4.600 0 0 1 8.500 2.500C20.500 15 12 20 12 20z"/></svg>
+      <span class="badge" id="favCount" hidden></span>
+    </button>
+    <button class="icon burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
+  </div>
+</header>
+
+<main>
+  <!-- SLIDER -->
+  <section class="hero" id="home" aria-roledescription="slider" aria-label="Nasze zapachy">
+    <div class="stage">
+      <div class="word" id="word" aria-hidden="true"></div>
+      <div class="bits back" id="bitsBack" aria-hidden="true"></div>
+      <div class="box" id="box">
+        <div class="pedestal" aria-hidden="true"><b></b><s></s></div>
+        <div class="bottles" id="bottles"></div>
+      </div>
+      <div class="bits front" id="bitsFront" aria-hidden="true"></div>
+    </div>
+
+    <div class="copy" id="copy"></div>
+
+    <div class="bar">
+      <span class="count" id="count">01 / 05</span>
+      <div class="dots" id="dots"></div>
+      <span class="meta" id="meta"></span>
+      <div class="arrows">
+        <button id="prev" aria-label="Poprzedni zapach"><svg viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+        <button id="next" aria-label="Następny zapach"><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- KOLEKCJA -->
+  <section class="shop" id="collection">
+    <div class="shop-head">
+      <h2>Pięć zapachów.<br>Jeden jest Twój.</h2>
+      <p>Wody perfumowane z małej pracowni. Dotknij butelki, żeby poznać szczegóły.</p>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- NUTY -->
+  <section class="notes" id="notes">
+    <div class="silk">
+      <canvas id="silk" aria-hidden="true"></canvas>
+      <p id="silkCap">Otwarcie</p>
+    </div>
+    <div class="notes-txt">
+      <h2>Trzy chwile jednego zapachu</h2>
+      <p class="lead">Perfumy zmieniają się na skórze. Daj im czas, zanim wybierzesz.</p>
+      <div class="acc" id="acc">
+        <div class="item open">
+          <button aria-expanded="true"><span>Otwarcie</span><em>pierwsze 15 minut</em></button>
+          <div><p>To, co czujesz od razu: cytrusy, zioła i świeże akordy. Są jasne i ulotne.</p></div>
+        </div>
+        <div class="item">
+          <button aria-expanded="false"><span>Serce</span><em>po godzinie</em></button>
+          <div><p>Właściwy charakter zapachu. Kwiaty i przyprawy układają się blisko skóry.</p></div>
+        </div>
+        <div class="item">
+          <button aria-expanded="false"><span>Ślad</span><em>do wieczora</em></button>
+          <div><p>Drewno, ambra i wanilia. Zostają najdłużej, także na ubraniu.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- STOPKA -->
+<footer class="about" id="about">
+  <div class="about-top">
+    <div>
+      <h2>Perfumy tworzone powoli, w małych partiach.</h2>
+      <p>Każdy zapach dojrzewa sześć tygodni, zanim trafi do butelki. Robimy ich tylko pięć i każdy dopracowujemy do końca.</p>
+    </div>
+    <article class="feature" id="feature"></article>
+  </div>
+  <div class="cols">
+    <div><h3>Kolekcja</h3><div id="footList"></div></div>
+    <div>
+      <h3>Odkrywaj</h3>
+      <button data-go="home">Nowości</button>
+      <button data-go="notes">Jak pachną nasze perfumy</button>
+      <button data-fav>Twoje ulubione</button>
+    </div>
+    <div><h3>Kontakt</h3><p>kontakt@orvane.example</p><p>Pon–pt, 9:00–17:00</p></div>
+  </div>
+  <svg class="mega" viewBox="0 0 1000 190" aria-hidden="true"><text x="0" y="165" textLength="1000" lengthAdjust="spacingAndGlyphs" data-brand>ORVANE</text></svg>
+  <div class="legal">
+    <span>© 2026 <span data-brand>ORVANE</span>. Projekt pokazowy, marka i produkty są fikcyjne.</span>
+    <button data-go="home">Na górę ↑</button>
+  </div>
+</footer>
+
+<img class="flyer" id="flyer" alt="" aria-hidden="true" hidden>
+
+<!-- OKNO PRODUKTU -->
+<div class="overlay modal" id="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mName">
+    <button class="x" data-close aria-label="Zamknij">×</button>
+    <div class="m-visual"><img id="mImg" alt=""></div>
+    <div class="m-info">
+      <h3 id="mName"></h3>
+      <p class="m-notes" id="mNotes"></p>
+      <p id="mDesc"></p>
+      <div class="sizes" id="mSizes" role="group" aria-label="Pojemność"></div>
+      <p class="m-price" id="mPrice"></p>
+      <button class="btn dark" id="mFav"></button>
+    </div>
+  </div>
+</div>
+
+<!-- SZUKAJ / ULUBIONE -->
+<div class="overlay drawer" id="drawer" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+    <div class="d-head"><h3 id="dTitle">Szukaj</h3><button class="x" data-close aria-label="Zamknij">×</button></div>
+    <input id="q" type="search" placeholder="Nazwa lub nuta, np. róża" aria-label="Szukaj zapachu" autocomplete="off">
+    <ul id="list"></ul>
+  </div>
+</div>
+
+<script>
+/* CodePen: nie przerywaj rysowania butelek na wolniejszym sprzęcie */
+if (window.CP && window.CP.PenTimer) window.CP.PenTimer.MAX_TIME_IN_LOOP_WO_EXIT = 6000;
+
+/* ============ TU ZMIENIASZ TREŚCI ============ */
+const BRAND = 'ORVANE';
+
+/* photo: ''  -> butelka rysowana przez kod
+   photo: 'https://.../zdjecie.png' -> Twoje zdjęcie (PNG bez tła) */
+const SCENTS = [
+  { name: 'Świt', word: 'ŚWIT', title: ['Światło,', 'które budzi.'],
+    notes: 'Neroli, mandarynka, ambra', price: 289, photo: '',
+    desc: 'Neroli i soczysta mandarynka na ciepłej ambrze. Zapach na pierwsze godziny dnia.',
+    c1: '#d9892c', c2: '#43200a', acc: '#ffe2a3',
+    shape: 'column', cap: 'gold', liquid: ['#6e2c05', '#d9790f', '#ffd46a'], ink: '#fff7e6',
+    bits: ['blossom', 'leaf'] },
+  { name: 'Aksamit', word: 'RÓŻA', title: ['Miękko', 'jak płatek.'],
+    notes: 'Róża, różowy pieprz, paczula', price: 319, photo: '',
+    desc: 'Róża damasceńska z iskrą różowego pieprzu. Otula, ale nie przytłacza.',
+    c1: '#b63e68', c2: '#350d1f', acc: '#ffc6d5',
+    shape: 'sphere', cap: 'rose', liquid: ['#5c0a26', '#c52458', '#ff9ab4'], ink: '#fff0f3',
+    bits: ['petal', 'petal'] },
+  { name: 'Po deszczu', word: 'LAS', title: ['Las tuż', 'po deszczu.'],
+    notes: 'Cedr, mech, liść figi', price: 299, photo: '',
+    desc: 'Wilgotny cedr, zielony liść figi i mech. Spokojny zapach na długie spacery.',
+    c1: '#5c8a4a', c2: '#0e2418', acc: '#d8efab',
+    shape: 'slim', cap: 'wood', liquid: ['#14351b', '#4f8a2e', '#cfe77a'], ink: '#f6ffe8',
+    bits: ['leaf', 'leaf'] },
+  { name: 'Sól', word: 'FALA', title: ['Oddech', 'znad morza.'],
+    notes: 'Sól morska, szałwia, jasne drewno', price: 279, photo: '',
+    desc: 'Słona bryza, szałwia i jasne drewno. Lekki i czysty, także w upał.',
+    c1: '#2289ab', c2: '#062433', acc: '#c4f0f7',
+    shape: 'cone', cap: 'silver', liquid: ['#04335c', '#0f7fb5', '#9ae8f2'], ink: '#ffffff',
+    bits: ['drop', 'drop'] },
+  { name: 'Wanilia', word: 'NOC', title: ['Ciepło, które', 'zostaje.'],
+    notes: 'Czarna wanilia, tonka, irys', price: 339, photo: '',
+    desc: 'Ciemna wanilia z tonką i pudrowym irysem. Na wieczór, który ma trwać.',
+    c1: '#6d4ba3', c2: '#120c22', acc: '#e6cdff',
+    shape: 'wide', cap: 'black', liquid: ['#1d0b3a', '#5b2a94', '#d3a6ff'], ink: '#f6ecff',
+    bits: ['blossom', 'spark'] }
+];
+
+/* ============ POMOCNICZE ============ */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const N = SCENTS.length;
+const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const bell = (x, w) => Math.exp(-(x * x) / (w * w));
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const lerp = (a, b, t) => a + (b - a) * t;
+const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const zl = v => v + ' zł';
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const arrow = '<svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
+
+/* viewport: bez tego CodePen na telefonie pokaże wersję komputerową */
+if (!$('meta[name="viewport"]')) {
+  const m = document.createElement('meta');
+  m.name = 'viewport';
+  m.content = 'width=device-width, initial-scale=1, viewport-fit=cover';
+  document.head.appendChild(m);
+}
+
+/* ============ SILNIK BUTELEK (szkło, metal, drewno) ============ */
+function body(y, h, R, top, bottom, neck = 46) {
+  if (y < top) { const t = 1 - y / top; return neck + (R - neck) * Math.sqrt(1 - t * t); }
+  if (y > h - bottom) { const t = (y - (h - bottom)) / bottom; return R - bottom + bottom * Math.sqrt(Math.max(0, 1 - t * t)); }
+  return R;
+}
+const BODIES = {
+  column: { h: 500, r: y => body(y, 500, 150, 72, 30), label: [150, 232, 236] },
+  sphere: { h: 390, r: y => Math.max(46, Math.sqrt(212 * 212 - (y - 200) ** 2)), label: [95, 250, 215] },
+  slim:   { h: 560, r: y => body(y, 560, 110, 46, 22), label: [170, 196, 250] },
+  cone:   { h: 480, r: y => y < 34 ? 46 + 28 * Math.sqrt(1 - (1 - y / 34) ** 2)
+                         : body(y, 480, 74 + 122 * ((y - 34) / 446), 0.01, 34), label: [225, 220, 205] },
+  wide:   { h: 330, r: y => body(y, 330, 208, 112, 56, 50), label: [90, 290, 185] }
+};
+const CAPS = {
+  gold:   { h: 138, mat: 'metal', tint: [240, 196, 116], r: y => y < 8 ? 66 + 7 * Math.sqrt(y / 8) : 73 },
+  rose:   { h: 122, mat: 'metal', tint: [240, 178, 158], r: y => Math.sqrt(Math.max(0, 66 * 66 - (y - 66) ** 2)) },
+  wood:   { h: 104, mat: 'wood',  r: y => y < 10 ? 80 + 10 * Math.sqrt(y / 10) : 90 },
+  silver: { h: 158, mat: 'metal', tint: [222, 230, 240], r: y => 50 + 20 * (y / 158) },
+  black:  { h: 116, mat: 'black', r: y => y < 34 ? 72 + 34 * Math.sqrt(1 - (1 - y / 34) ** 2) : 106 }
+};
+
+function spaced(c, text, x, y, gap) {
+  const widths = [...text].map(ch => c.measureText(ch).width + gap);
+  let px = x - (widths.reduce((a, b) => a + b, 0) - gap) / 2;
+  c.textAlign = 'left';
+  [...text].forEach((ch, i) => { c.fillText(ch, px, y); px += widths[i]; });
+}
+function makeLabel(s, w, h) {
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const c = cv.getContext('2d');
+  const serif = '"Bodoni Moda", Didot, Georgia, serif', sans = 'Jost, Futura, sans-serif';
+  c.fillStyle = '#fff';
+  let size = 40;
+  do { c.font = `600 ${size}px ${serif}`; size--; } while (c.measureText(BRAND).width + BRAND.length * 6 > w - 18 && size > 14);
+  spaced(c, BRAND, w / 2, h * .28, 6);
+  c.fillRect(w / 2 - 22, h * .39, 44, 2);
+  c.textAlign = 'center';
+  c.font = `italic 500 36px ${serif}`;
+  c.fillText(s.name, w / 2, h * .59, w - 14);
+  c.font = `600 15px ${sans}`;
+  spaced(c, 'EAU DE PARFUM', w / 2, h * .76, 2.5);
+  c.textAlign = 'center';
+  c.fillText('50 ml', w / 2, h * .91);
+  return c.getImageData(0, 0, w, h).data;
+}
+
+function renderBottle(s) {
+  const W = 460, H = 800, K = .15, STEP = .5;
+  const cap = CAPS[s.cap], bd = BODIES[s.shape];
+  const [deep, mid, glow] = s.liquid.map(rgb);
+  const ink = rgb(s.ink);
+  const [lTop, lw, lh] = bd.label;
+  const label = makeLabel(s, lw, lh);
+
+  /* profil butelki: promień na każdej wysokości */
+  const R = [], M = [], Y = [], L = [];
+  [[cap.mat, cap.h, cap.r], ['collar', 22, () => 57], ['neck', 26, () => 46], ['glass', bd.h, bd.r]]
+    .forEach(([mat, h, r]) => {
+      for (let y = 0; y < h; y += STEP) { R.push(Math.max(0, r(y))); M.push(mat); Y.push(y); L.push(h); }
+    });
+  const n = R.length, y0 = H - 44 - n * STEP;
+  const slope = R.map((_, i) => {
+    let a = i, b = i;
+    while (a > 0 && a > i - 4 && M[a - 1] === M[i]) a--;
+    while (b < n - 1 && b < i + 4 && M[b + 1] === M[i]) b++;
+    return b > a ? clamp((R[b] - R[a]) / ((b - a) * STEP), -3, 3) : 0;
+  });
+
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  const image = ctx.createImageData(W, H), px = image.data;
+  const put = (x, y, c, cover) => {
+    if (y < 0 || y >= H) return;
+    const o = (y * W + x) * 4;
+    px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255 * clamp(c[3] * cover);
+  };
+  const box = (a, c, w) => ss(w, w * .5, Math.abs(a - c)); /* lampa studyjna */
+
+  function shade(i, x, r, col) {
+    const u = clamp(x / Math.max(r, .001), -1, 1), au = Math.abs(u), nz = Math.sqrt(1 - u * u);
+    const len = Math.sqrt(1 + slope[i] ** 2);
+    const nX = u / len, nY = -slope[i] / len, nZ = nz / len;
+    const az = Math.atan2(2 * nZ * nX, 2 * nZ * nZ - 1);
+    const el = Math.asin(clamp(-2 * nZ * nY, -1, 1));
+    const fres = Math.pow(1 - nZ, 5);
+    const lamps = box(az, -.95, .27) * .9 + box(az, -1.92, .11) * .55 + box(az, 1.5, .45) * .34 + ss(.6, 1.3, el) * .42;
+    const y = Y[i], mat = M[i];
+    let c, a = 1;
+
+    if (mat === 'metal' || mat === 'collar') {
+      const tint = cap.tint || [232, 196, 128];
+      let m = .2 + bell(az + 1, .34) * .86 + bell(az + .15, .4) * .3 + bell(az - .65, .12) * .66
+            + bell(az - 1.8, .42) * .4 + ss(.5, 1.3, el) * .5;
+      m += Math.sin(x * 2.7) * Math.sin(x * .93) * .018;
+      const hot = Math.max(0, m - .82) * 190;
+      c = [tint[0] * m + hot, tint[1] * m + hot, tint[2] * m + hot];
+      if (mat === 'collar' && (y % 7) < 1.5) c = mix(c, [0, 0, 0], .22);
+    } else if (mat === 'wood') {
+      const t = Math.asin(u) * r;
+      const grain = Math.sin(t * .23 + Math.sin(y * .04 + t * .045) * 2.4 + Math.sin(t * .83) * .6);
+      const light = .34 + .86 * Math.max(0, -.55 * nX - .35 * nY + .76 * nZ);
+      c = mix([112, 68, 38], [184, 130, 82], .5 + .5 * grain).map(v => v * light + lamps * 18);
+    } else if (mat === 'black') {
+      const f = .55 + .7 * nz;
+      c = [24 * f, 21 * f, 34 * f].map(v => v + 235 * (lamps * .62 + fres * .25));
+    } else { /* szkło */
+      const v = y / L[i];
+      const liquid = mat === 'glass' && v > .09;
+      if (liquid) {
+        c = mix(deep, mid, ss(.05, .9, nz));
+        c = mix(c, glow, Math.pow(nz, 2.6) * (.16 + .74 * ss(.15, 1, v)));
+        const dark = 1 - .34 * bell(au - .74, .075);
+        const edge = bell(au - .905, .028) * .62 + bell(y - (L[i] - 56), 11) * nz * .42;
+        c = [c[0] * dark + glow[0] * edge, c[1] * dark + glow[1] * edge, c[2] * dark + glow[2] * edge];
+        if (y > L[i] - 36) c = mix(deep, glow, .2 + .6 * bell(au - .5, .24) + .2 * bell(au - .93, .04));
+        const line = bell(y - (L[i] - 37), 1.8) * 120 + bell(y - L[i] * .092, 1.6) * 110;
+        c = c.map(q => q + line);
+      } else {
+        c = mix(glow, [255, 255, 255], .3).map(q => q * (.62 + .38 * nz));
+        a = .3 + .45 * (1 - nz) + lamps * .7;
+      }
+      if (au > .935) { c = mix(c, deep, .55); a = Math.max(a, .85); }
+      const shine = lamps * 150 + fres * 130 + bell(au - .975, .012) * 110;
+      c = c.map(q => q + shine);
+
+      /* nadruk na butelce (zawija się po łuku) */
+      if (mat === 'glass') {
+        const lx = Math.round(lw / 2 + Math.asin(u) * r), ly = Math.round(y - lTop);
+        if (lx >= 0 && lx < lw && ly >= 0 && ly < lh) {
+          if (lx > 1 && ly > 1) c = mix(c, deep, label[((ly - 2) * lw + lx - 2) * 4 + 3] / 255 * .55); /* cień nadruku */
+          const k = label[(ly * lw + lx) * 4 + 3] / 255;
+          if (k > 0) { c = mix(c, ink.map(q => q * (.7 + .3 * nz) + lamps * 40), k * .96); a = Math.max(a, k); }
+        }
+      }
+    }
+    col[0] = c[0]; col[1] = c[1]; col[2] = c[2]; col[3] = a;
+    return col;
+  }
+
+  function topFace(x, t, r) { /* widoczna od góry nakrętka */
+    const u = x / r, d = Math.hypot(u, t);
+    let c;
+    if (cap.mat === 'wood') {
+      c = mix([120, 76, 44], [190, 140, 92], .5 + .5 * Math.sin(d * 24 + u * 3)).map(v => v * (1.02 - .12 * u));
+    } else if (cap.mat === 'black') {
+      const v = 40 + 70 * bell(u + .3, .45) - 10 * t;
+      c = [v, v - 3, v + 9];
+    } else {
+      const m = .64 + .34 * bell(u + .35, .5) - .14 * t;
+      c = cap.tint.map(v => v * m);
+    }
+    if (d > .86) c = c.map(v => v + 45);
+    return [c[0], c[1], c[2], 1];
+  }
+
+  /* rysowanie kolumna po kolumnie, z lekką perspektywą */
+  const col = [0, 0, 0, 0];
+  for (let X = 0; X < W; X++) {
+    const x = X - W / 2 + .5, ax = Math.abs(x);
+    let last = -1, prev = false;
+    const rt = R[0] > 6 ? R[0] : 0;
+    if (rt > ax) {
+      const half = K * Math.sqrt(rt * rt - x * x);
+      for (let q = Math.floor(y0 - half); q <= Math.floor(y0 + half); q++)
+        put(X, q, topFace(x, clamp((q - y0) / (K * rt), -1, 1), rt), rt - ax);
+      last = Math.floor(y0 + half);
+      prev = true;
+    }
+    for (let i = 0; i < n; i++) {
+      const r = R[i];
+      if (r + .5 <= ax) { prev = false; continue; }
+      const bottom = Math.floor(y0 + i * STEP + K * Math.sqrt(Math.max(0, r * r - x * x)));
+      if (!prev) last = Math.max(last, bottom - 1);
+      prev = true;
+      if (bottom > last) {
+        shade(i, x, r, col);
+        for (let q = last + 1; q <= bottom; q++) put(X, q, col, r - ax + .5);
+        last = bottom;
+      }
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  return cv.toDataURL('image/png');
+}
+
+/* ============ PŁATKI, LIŚCIE, KROPLE ============ */
+function bit(type, a, b) {
+  const grad = `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>`;
+  const shapes = {
+    petal: '<path fill="url(#g)" d="M50 6C86 14 98 52 76 80 62 96 34 94 20 76 4 50 20 16 50 6z"/><path fill="none" stroke="#fff" stroke-opacity=".35" d="M32 76C34 52 44 32 56 18"/>',
+    leaf: '<path fill="url(#g)" d="M8 92C10 40 40 10 94 6 92 60 62 92 8 92z"/><path fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.6" d="M8 92C34 66 56 44 82 18M38 62l2-22M38 62l23 1M57 43l1-18M57 43l20 1"/>',
+    drop: '<circle cx="50" cy="50" r="44" fill="url(#g)" fill-opacity=".38"/><circle cx="50" cy="50" r="44" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/><ellipse cx="33" cy="30" rx="13" ry="8" fill="#fff" fill-opacity=".85" transform="rotate(-38 33 30)"/>',
+    blossom: [0, 72, 144, 216, 288].map(r => `<path fill="url(#g)" transform="rotate(${r} 50 50)" d="M50 50C30 40 30 8 50 4c20 4 20 36 0 46z"/>`).join('') + '<circle cx="50" cy="50" r="8" fill="#e7a522"/>',
+    spark: '<path fill="url(#g)" d="M50 4c4 32 14 42 46 46-32 4-42 14-46 46-4-32-14-42-46-46 32-4 42-14 46-46z"/>'
+  };
+  return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${grad}${shapes[type]}</svg>`);
+}
+const BIT_COLORS = [
+  [['#fffdf4', '#ffd58c'], ['#a9c95a', '#3d661d']],
+  [['#ff9cb6', '#a3143f'], ['#ffc2cf', '#d24a70']],
+  [['#b6d978', '#2f6328'], ['#7fae58', '#173c1e']],
+  [['#d9fbff', '#3db4d6'], ['#d9fbff', '#3db4d6']],
+  [['#fff8e6', '#dcbcf5'], ['#ffffff', '#d7a9ff']]
+];
+/* x, y, rozmiar, rozmycie, kąt, warstwa(0 tył, 1 przód), rodzaj */
+const SPOTS = [
+  [8, 58, 13, 1, -30, 0, 0], [80, 30, 10, 3, 40, 0, 1], [86, 62, 15, 0, 15, 0, 0], [18, 24, 7, 4, 80, 0, 1],
+  [73, 80, 11, 0, -55, 1, 1], [3, 80, 17, 6, 25, 1, 0], [91, 12, 9, 5, -10, 1, 0], [23, 78, 7, 0, 55, 1, 1]
+];
+
+/* ============ SLIDER ============ */
+const hero = $('#home'), box = $('#box'), bottles = $('#bottles'), flyer = $('#flyer');
+let cur = 0, busyUI = false, heroVisible = true;
+const images = [];
+
+$$('[data-brand]').forEach(el => el.textContent = BRAND);
+document.title = BRAND + ' – perfumy';
+
+$('#dots').innerHTML = SCENTS.map((s, i) => `<button data-i="${i}" aria-label="Zapach ${s.name}"><i></i></button>`).join('');
+
+function show(i, dir = 1) {
+  cur = (i + N) % N;
+  const s = SCENTS[cur];
+  hero.style.setProperty('--c1', s.c1);
+  hero.style.setProperty('--c2', s.c2);
+  hero.style.setProperty('--acc', s.acc);
+  document.documentElement.style.setProperty('--acc', s.acc);
+  hero.style.setProperty('--dir', dir);
+
+  $('#word').innerHTML = [...s.word].map((ch, k) => `<span style="--i:${k}">${ch}</span>`).join('');
+  $('#copy').innerHTML = `
+    <p class="eyebrow">${s.notes.split(',').slice(0, 2).join(' i')}</p>
+    <h1><span><i>${s.title[0]}</i></span> <span><i>${s.title[1]}</i></span></h1>
+    <p class="desc">${s.desc}</p>
+    <div class="cta">
+      <button class="btn" data-open="${cur}">Zobacz produkt ${arrow}</button>
+      <button class="textlink" data-go="collection">Cała kolekcja</button>
+    </div>`;
+
+  [...bottles.children].forEach(old => {
+    old.classList.remove('in'); old.classList.add('out');
+    setTimeout(() => old.remove(), 620);
+  });
+  const img = new Image();
+  img.className = 'bottle in';
+  img.alt = `Flakon perfum ${s.name}`;
+  img.dataset.i = cur;
+  if (images[cur]) img.src = images[cur];
+  bottles.appendChild(img);
+
+  const groups = ['', ''];
+  SPOTS.forEach(([x, y, size, blur, rot, layer, kind], k) => {
+    const [a, b] = BIT_COLORS[cur % BIT_COLORS.length][kind];
+    groups[layer] += `<span class="bit" style="--x:${x}%;--y:${y}%;--s:${size}%;--b:${blur}px;--r:${rot}deg;--d:${3 + (k % 4) * .8}s;animation-delay:${k * 45}ms"><img alt="" src="${bit(s.bits[kind], a, b)}"></span>`;
+  });
+  $('#bitsBack').innerHTML = groups[0];
+  $('#bitsFront').innerHTML = groups[1];
+
+  $('#count').textContent = `0${cur + 1} / 0${N}`;
+  $('#meta').textContent = `${s.name}, 50 ml, ${zl(s.price)}`;
+  $$('#dots button').forEach((d, k) => {
+    d.classList.remove('on');
+    if (k === cur) { void d.offsetWidth; d.classList.add('on'); }
+    d.setAttribute('aria-current', k === cur);
+  });
+  updateFly();
+}
+const step = d => show(cur + d, d);
+
+function syncPause() {
+  hero.classList.toggle('paused', !heroVisible || busyUI || document.hidden || scrollY > 20 || calm);
+}
+$('#dots').addEventListener('animationend', () => step(1));
+$('#dots').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b) show(+b.dataset.i, +b.dataset.i < cur ? -1 : 1);
+});
+$('#prev').onclick = () => step(-1);
+$('#next').onclick = () => step(1);
+document.addEventListener('visibilitychange', syncPause);
+
+/* przesuwanie palcem */
+let touch = null;
+hero.addEventListener('touchstart', e => touch = [e.touches[0].clientX, e.touches[0].clientY], { passive: true });
+hero.addEventListener('touchend', e => {
+  if (!touch) return;
+  const dx = e.changedTouches[0].clientX - touch[0], dy = e.changedTouches[0].clientY - touch[1];
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) step(dx < 0 ? 1 : -1);
+  touch = null;
+}, { passive: true });
+
+new IntersectionObserver(([e]) => { heroVisible = e.intersectionRatio > .5; syncPause(); }, { threshold: [0, .5, 1] }).observe(hero);
+
+/* ============ KOLEKCJA + ULUBIONE ============ */
+let favs = new Set();
+try { favs = new Set(JSON.parse(localStorage.getItem('orvane-fav') || '[]')); } catch (e) {}
+const heartSVG = '<svg viewBox="0 0 24 24"><path d="M12 20S3.500 15 3.500 8.800A4.600 4.600 0 0 1 12 6.300a4.600 4.600 0 0 1 8.500 2.500C20.500 15 12 20 12 20z"/></svg>';
+
+$('#grid').innerHTML = SCENTS.map((s, i) => `
+  <article class="card" style="--k:${s.c1}">
+    <button class="tile" data-open="${i}" aria-label="Zobacz ${s.name}"><img data-i="${i}" alt="Flakon perfum ${s.name}"></button>
+    <button class="heart" data-like="${i}" aria-label="Ulubione: ${s.name}">${heartSVG}</button>
+    <h3>${s.name}</h3>
+    <p>${s.notes}</p>
+    <p class="price">50 ml, ${zl(s.price)}</p>
+  </article>`).join('');
+$('#footList').innerHTML = SCENTS.map((s, i) => `<button data-open="${i}">${s.name}</button>`).join('');
+
+const FEAT = 3;
+$('#feature').innerHTML = `
+  <div>
+    <h3>${SCENTS[FEAT].name}</h3>
+    <p>Polecany na ten sezon</p>
+    <button class="textlink" data-open="${FEAT}">Zobacz produkt</button>
+  </div>
+  <img data-i="${FEAT}" alt="Flakon perfum ${SCENTS[FEAT].name}">`;
+
+function paintFavs() {
+  $$('[data-like]').forEach(b => b.setAttribute('aria-pressed', favs.has(+b.dataset.like)));
+  $('#favCount').textContent = favs.size;
+  $('#favCount').hidden = !favs.size;
+}
+function toggleFav(i) {
+  favs.has(i) ? favs.delete(i) : favs.add(i);
+  try { localStorage.setItem('orvane-fav', JSON.stringify([...favs])); } catch (e) {}
+  paintFavs();
+}
+
+/* ============ OKNA ============ */
+let opened = null, drawerMode = 'search', returnFocus = null;
+function lock(el) {
+  if (!busyUI) returnFocus = document.activeElement;
+  $('#modal').hidden = $('#drawer').hidden = true;
+  el.hidden = false;
+  document.body.classList.add('locked');
+  busyUI = true; syncPause();
+}
+function closeAll() {
+  if ($('#modal').hidden && $('#drawer').hidden) return;
+  $('#modal').hidden = $('#drawer').hidden = true;
+  document.body.classList.remove('locked');
+  busyUI = false; syncPause();
+  if (returnFocus && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
+}
+function openProduct(i) {
+  const s = SCENTS[i];
+  opened = i;
+  lock($('#modal'));
+  $('#modal').style.setProperty('--k', s.c1);
+  $('#mImg').src = images[i] || '';
+  $('#mImg').alt = `Flakon perfum ${s.name}`;
+  $('#mName').textContent = s.name;
+  $('#mNotes').textContent = s.notes;
+  $('#mDesc').textContent = s.desc;
+  const round = v => Math.round(v / 10) * 10 - 1;
+  const sizes = [['30 ml', round(s.price * .7)], ['50 ml', s.price], ['100 ml', round(s.price * 1.6)]];
+  $('#mSizes').innerHTML = sizes.map(([t, p], k) => `<button data-p="${p}" aria-pressed="${k === 1}">${t}</button>`).join('');
+  $('#mPrice').textContent = zl(s.price);
+  $('#mFav').textContent = favs.has(i) ? 'Usuń z ulubionych' : 'Dodaj do ulubionych';
+  $('#modal .x').focus();
+}
+$('#mSizes').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  $$('#mSizes button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('#mPrice').textContent = zl(b.dataset.p);
+});
+$('#mFav').onclick = () => {
+  toggleFav(opened);
+  $('#mFav').textContent = favs.has(opened) ? 'Usuń z ulubionych' : 'Dodaj do ulubionych';
+};
+
+const plain = t => t.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function paintList() {
+  const q = plain($('#q').value.trim());
+  const found = SCENTS.map((s, i) => [s, i]).filter(([s, i]) =>
+    drawerMode === 'fav' ? favs.has(i) : plain(`${s.name} ${s.notes} ${s.word}`).includes(q));
+  $('#list').innerHTML = found.length
+    ? found.map(([s, i]) => `<li><button data-open="${i}"><img alt="" src="${images[i] || ''}"><span><b>${s.name}</b><small>${s.notes}, ${zl(s.price)}</small></span></button></li>`).join('')
+    : `<li class="empty">${drawerMode === 'fav' ? 'Nie masz jeszcze ulubionych. Dotknij serca przy wybranym zapachu.' : 'Nic nie znaleziono. Spróbuj innej nuty, np. cedr.'}</li>`;
+}
+function openDrawer(mode) {
+  drawerMode = mode;
+  lock($('#drawer'));
+  $('#dTitle').textContent = mode === 'fav' ? 'Ulubione' : 'Szukaj';
+  $('#q').hidden = mode === 'fav';
+  $('#q').value = '';
+  paintList();
+  (mode === 'fav' ? $('#drawer .x') : $('#q')).focus();
+}
+$('#openSearch').onclick = () => openDrawer('search');
+$('#openFav').onclick = () => openDrawer('fav');
+$('#q').addEventListener('input', paintList);
+
+/* ============ MENU I KLIKNIĘCIA ============ */
+const menu = $('#menu'), burger = $('#burger');
+function setMenu(open) {
+  menu.classList.toggle('open', open);
+  burger.setAttribute('aria-expanded', open);
+}
+burger.onclick = () => setMenu(!menu.classList.contains('open'));
+
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (!t.closest('#menu, #burger')) setMenu(false);
+  const go = t.closest('[data-go]');
+  if (go) {
+    setMenu(false);
+    const id = go.dataset.go;
+    const top = id === 'home' ? 0 : $('#' + id).getBoundingClientRect().top + scrollY - $('#top').offsetHeight + 1;
+    scrollTo({ top, behavior: calm ? 'auto' : 'smooth' });
+    return;
+  }
+  const like = t.closest('[data-like]');
+  if (like) return toggleFav(+like.dataset.like);
+  const open = t.closest('[data-open]');
+  if (open) return openProduct(+open.dataset.open);
+  if (t.closest('[data-fav]')) return openDrawer('fav');
+  if (t.closest('[data-close]') || t.classList.contains('overlay')) closeAll();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeAll(); setMenu(false); }
+  if (busyUI || scrollY > hero.offsetHeight / 2 || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.key === 'ArrowRight') step(1);
+  if (e.key === 'ArrowLeft') step(-1);
+});
+
+/* ============ BUTELKA LECI DO KOLEKCJI ============ */
+function updateFly() {
+  const card = $(`#grid img[data-i="${cur}"]`);
+  if (!card) return;
+  $$('#grid img').forEach(x => x.style.visibility = '');
+  if (calm || !images[cur]) { flyer.hidden = true; bottles.style.visibility = ''; return; }
+  const y = scrollY;
+  const a = box.getBoundingClientRect(), b = card.getBoundingClientRect();
+  const shopTop = $('#collection').offsetTop - $('#top').offsetHeight;
+  /* leć tylko do karty, którą będzie widać po dojechaniu do kolekcji */
+  if (b.top + y - shopTop > innerHeight * .75) { flyer.hidden = true; bottles.style.visibility = ''; return; }
+  const end = Math.max(1, Math.min(shopTop, b.top + y - innerHeight * .4));
+  const p = clamp(y / end);
+  const flying = p > .012 && p < .985;
+  bottles.style.visibility = p > .012 ? 'hidden' : '';
+  if (p < .985) card.style.visibility = p > .012 ? 'hidden' : '';
+  flyer.hidden = !flying;
+  if (!flying) return;
+  const e = p * p * (3 - 2 * p);
+  const left = lerp(a.left, b.left, e), top = lerp(a.top + y, b.top + y, e) - y;
+  if (flyer.src !== images[cur]) flyer.src = images[cur];
+  flyer.style.width = a.width + 'px';
+  flyer.style.height = a.height + 'px';
+  flyer.style.transform = `translate(${left}px, ${top}px) scale(${lerp(1, b.height / a.height, e)}) rotate(${Math.sin(p * Math.PI) * -7}deg)`;
+}
+let ticking = false;
+function onScroll() {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(() => {
+    ticking = false;
+    $('#top').classList.toggle('scrolled', scrollY > 10);
+    $('#top').classList.toggle('solid', scrollY > hero.offsetHeight - $('#top').offsetHeight);
+    updateFly();
+    syncPause();
+  });
+}
+addEventListener('scroll', onScroll, { passive: true });
+addEventListener('resize', () => { setMenu(false); onScroll(); });
+
+/* ============ NUTY: akordeon i płynący jedwab ============ */
+const silk = $('#silk'), sx = silk.getContext('2d');
+let hueNow = 34, hueGoal = 34, silkOn = false, silkFrame = 0;
+
+$('#acc').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  $$('#acc .item').forEach((it, k) => {
+    const on = it.contains(btn);
+    it.classList.toggle('open', on);
+    it.firstElementChild.setAttribute('aria-expanded', on);
+    if (on) { hueGoal = [34, 340, 262][k]; $('#silkCap').textContent = btn.querySelector('span').textContent; }
+  });
+  if (calm) { hueNow = hueGoal; drawSilk(0); }
+});
+
+function drawSilk(time) {
+  const d = Math.min(devicePixelRatio || 1, 1.5);
+  const w = silk.clientWidth, h = silk.clientHeight;
+  if (silk.width !== Math.round(w * d)) { silk.width = Math.round(w * d); silk.height = Math.round(h * d); }
+  sx.setTransform(d, 0, 0, d, 0, 0);
+  const t = time / 1000;
+  hueNow += (hueGoal - hueNow) * .04;
+  const bg = sx.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, `hsl(${hueNow - 12} 55% 9%)`);
+  bg.addColorStop(1, `hsl(${hueNow + 8} 60% 24%)`);
+  sx.globalCompositeOperation = 'source-over';
+  sx.fillStyle = bg;
+  sx.fillRect(0, 0, w, h);
+  sx.globalCompositeOperation = 'lighter';
+  sx.lineWidth = 1.2;
+  for (let i = 0; i < 70; i++) {
+    sx.beginPath();
+    for (let x = -10; x <= w + 20; x += 14) {
+      const p = x / w;
+      const y = h * (.5 + .3 * Math.sin(p * 3.4 + t * .45 + i * .034) * Math.cos(p * 1.6 - t * .22 + i * .018))
+              + (i - 35) * h * .0046 * (1 + 1.7 * Math.sin(p * 4.2 + t * .3));
+      x < 0 ? sx.moveTo(x, y) : sx.lineTo(x, y);
+    }
+    sx.strokeStyle = `hsla(${hueNow + i * .55 - 10}, 90%, ${48 + 22 * Math.sin(i * .11)}%, .2)`;
+    sx.stroke();
+  }
+}
+function loop(t) { drawSilk(t); if (silkOn) silkFrame = requestAnimationFrame(loop); }
+new IntersectionObserver(([e]) => {
+  cancelAnimationFrame(silkFrame);
+  silkOn = e.isIntersecting && !calm;
+  if (e.isIntersecting) silkFrame = requestAnimationFrame(loop);
+}).observe(silk);
+
+/* ============ START ============ */
+function setImage(i, src) {
+  images[i] = src;
+  $$(`img[data-i="${i}"]`).forEach(img => img.src = src);
+  updateFly();
+}
+async function start() {
+  show(0);
+  paintFavs();
+  syncPause();
+  try {
+    await Promise.race([
+      Promise.all(['600 30px "Bodoni Moda"', 'italic 500 30px "Bodoni Moda"', '500 13px Jost'].map(f => document.fonts.load(f, 'ŚĄŁ' + BRAND))),
+      new Promise(r => setTimeout(r, 2500))
+    ]);
+  } catch (e) {}
+  drawNext(0);
+}
+/* po jednej butelce, żeby strona nie zamarzała */
+function drawNext(i) {
+  if (i >= N) return onScroll();
+  setImage(i, SCENTS[i].photo || renderBottle(SCENTS[i]));
+  setTimeout(() => drawNext(i + 1), 30);
+}
+start();
+</script>
+</body>
+</html>
+
